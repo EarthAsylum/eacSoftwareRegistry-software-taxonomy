@@ -1,8 +1,8 @@
 === {eac}SoftwareRegistry Software Taxonomy ===
 Plugin URI:         https://swregistry.earthasylum.com/software-taxonomy/
 Author:             [EarthAsylum Consulting](https://www.earthasylum.com)
-Stable tag:         2.1.0
-Last Updated:       21-Aug-2026
+Stable tag:         2.1.1
+Last Updated:       30-Aug-2026
 Requires at least:  5.8
 Tested up to:       7.1
 Requires PHP:       8.1
@@ -12,7 +12,7 @@ License:            GPLv3 or later
 License URI:        https://www.gnu.org/licenses/gpl.html
 Tags:               software registration, software registry, software license, software product, github hosting, {eac}SoftwareRegistry
 WordPress URI:      https://wordpress.org/plugins/eacsoftwareregistry-software-taxonomy
-Github URI:         https://github.com/EarthAsylum/eacsoftwareregistry-software-taxonomy
+Github URI:         https://github.com/EarthAsylum/eacSoftwaReregistry-software-taxonomy
 
 Software Product Taxonomy - Customize {eac}SoftwareRegistry with options, licensing, client messaging, and Github hosting for each software product.
 
@@ -158,6 +158,14 @@ You should receive a copy of the GNU General Public License along with this prog
 
 
 == Changelog ==
+
+= Version 2.1.1 – August 30, 2026 =
+
++	Compatible with WordPress 7.1.
++	Admin notification on missing required plugin.
++	Aesthetic/Nonstructural changes...
+	+	WP plugins page links.
+	+	Plugin DocBlocks, readme headers, etc.
 
 = Version 2.1.0 – August 21, 2026 =
 

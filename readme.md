@@ -8,8 +8,8 @@
 
 Plugin URI:         https://swregistry.earthasylum.com/software-taxonomy/  
 Author:             [EarthAsylum Consulting](https://www.earthasylum.com)  
-Stable tag:         2.1.0  
-Last Updated:       21-Aug-2026  
+Stable tag:         2.1.1  
+Last Updated:       30-Aug-2026  
 Requires at least:  5.8  
 Tested up to:       7.1  
 Requires PHP:       8.1  
@@ -19,7 +19,7 @@ License:            GPLv3 or later
 License URI:        https://www.gnu.org/licenses/gpl.html  
 Tags:               software registration, software registry, software license, software product, github hosting, {eac}SoftwareRegistry  
 WordPress URI:      https://wordpress.org/plugins/eacsoftwareregistry-software-taxonomy  
-Github URI:         https://github.com/EarthAsylum/eacsoftwareregistry-software-taxonomy  
+Github URI:         https://github.com/EarthAsylum/eacSoftwaReregistry-software-taxonomy  
 
 </details>
 

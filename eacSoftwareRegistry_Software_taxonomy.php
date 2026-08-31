@@ -6,7 +6,10 @@
  * @package		{eac}SoftwareRegistry Software Product Taxonomy
  * @author		Kevin Burkholder <KBurkholder@EarthAsylum.com>
  * @copyright	Copyright (c) 2026 EarthAsylum Consulting <www.earthasylum.com>
- * @uses		{eac}SoftwareRegistry
+ * @link		https://swregistry.earthasylum.com/
+ * @link 		https://swregistry.earthasylum.com/software-taxonomy/
+ * @link 		https://wordpress.org/plugins/eacsoftwareregistry-software-taxonomy
+ * @link 		https://github.com/EarthAsylum/eacSoftwaReregistry-software-taxonomy
  *
  * @see https://developer.wordpress.org/reference/functions/plugins_api/
  * @see https://developer.wordpress.org/reference/functions/install_plugin_information/
@@ -14,7 +17,7 @@
  * @wordpress-plugin
  * Plugin Name:			{eac}SoftwareRegistry Software Taxonomy
  * Description:			Software Registration Server Software Product Taxonomy - Define software products to be registered with {eac}Software Registration Server.
- * Version:				2.1.0
+ * Version:				2.1.1
  * Requires at least:	5.8
  * Tested up to:		7.1
  * Requires PHP:		8.1
@@ -33,6 +36,20 @@
  */
 
 namespace EarthAsylumConsulting;
+
+if (!class_exists('\\EarthAsylumConsulting\\eacSoftwareRegistry',false))
+{
+	\add_action( 'admin_notices', function()
+		{
+			echo '<div class="notice notice-error is-dismissible">'.
+				 '<em>{eac}SoftwareRegistry Software Taxonomy</em> '.
+				 'requires installation & activation of '.
+				 '<a href="https://swregistry.earthasylum.com/software-registration-server/" target="_blank">'.
+				 '{eac}SoftwareRegistry</a>.</div>';
+		}
+	);
+	return;
+}
 
 define('EAC_SOFTWARE_TAXONOMY','software_product');
 
@@ -53,26 +70,29 @@ class eacSoftwareRegistry_Software_Taxonomy
 		 */
 		add_filter( 'eacSoftwareRegistry_load_extensions',	function($extensionDirectories)
 			{
-				/*
-    			 * Enable update notice (self hosted or wp hosted)
-    			 */
-				eacSoftwareRegistry::loadPluginUpdater(__FILE__,'wp');
+				if (is_admin())
+				{
+					/*
+					 * Enable update notice (self hosted or wp hosted)
+					 */
+					eacSoftwareRegistry::loadPluginUpdater(__FILE__,'wp');
 
-				/*
-    			 * Add links on plugins page
-    			 */
-				add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ),function($pluginLinks, $pluginFile, $pluginData)
-					{
-						return array_merge(
-							[
-								'settings'		=> "<a href='".admin_url('edit-tags.php?taxonomy='.EAC_SOFTWARE_TAXONOMY.'&post_type=softwareregistry')."'>Settings</a>",
-								'documentation'	=> eacSoftwareRegistry::getDocumentationLink($pluginData),
-								'support'		=> eacSoftwareRegistry::getSupportLink($pluginData),
-							],
-							$pluginLinks
-						);
-					},20,3
-				);
+					/*
+					 * Add links on plugins page
+					 */
+					add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ),function($pluginLinks, $pluginFile, $pluginData)
+						{
+							return array_merge(
+								[
+									'settings'		=> "<a href='".admin_url('edit-tags.php?taxonomy='.EAC_SOFTWARE_TAXONOMY.'&post_type=softwareregistry')."'>Settings</a>",
+									'documentation'	=> eacSoftwareRegistry::getDocumentationLink($pluginData),
+									'support'		=> eacSoftwareRegistry::getSupportLink($pluginData),
+								],
+								$pluginLinks
+							);
+						},20,3
+					);
+				}
 
 				/*
     			 * Add our extension to load
