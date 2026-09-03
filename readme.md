@@ -8,8 +8,8 @@
 
 Plugin URI:         https://swregistry.earthasylum.com/software-taxonomy/  
 Author:             [EarthAsylum Consulting](https://www.earthasylum.com)  
-Stable tag:         2.1.1  
-Last Updated:       30-Aug-2026  
+Stable tag:         2.1.2  
+Last Updated:       03-Sep-2026  
 Requires at least:  5.8  
 Tested up to:       7.1  
 Requires PHP:       8.1  

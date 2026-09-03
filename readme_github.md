@@ -8,7 +8,7 @@
 
 Plugin URI:         https://swregistry.earthasylum.com/software-taxonomy/  
 Author:             [EarthAsylum Consulting](https://www.earthasylum.com)  
-Last Updated:       21-Aug-2026  
+Last Updated:       03-Sep-2026  
 Contributors:       [kevinburkholder](https://profiles.wordpress.org/kevinburkholder)  
 Donate link:        https://github.com/sponsors/EarthAsylum  
 License:            GPLv3 or later  
@@ -35,7 +35,7 @@ Like a WordPress plugin, your *self-hosted* plugin should have a well-formed rea
 #### Recommendations
 
 +   Use GitHub releases to control what and when a version is ready for production.
-    +   Ability to install the latest release on production systems or the default branch on non-production.
+    +   Ability to install the latest release on production systems or the most recent pre-release or default branch on non-production.
 +   Tag your release with a version number (using semantic versioning: M.m.p).
     +   Tags are used in zip file names.
 +   Include a description (change log) with your release.
@@ -82,14 +82,24 @@ Additionally, any image assets in one of the aforementioned folders are download
 +   `/{pluginname}.zip`
     +   A 'download' request that results in a redirect to the plugin .zip file.
     +   May be used for external links (e.g. in your e-commerce setup) to download the current version.
-+   `/branch/{pluginname}.proxy` or `/release/{pluginname}.proxy`
-    +   A 'proxy' request to download the default branch or latest release .zip file.
-    +   Used specifically by WordPress updater to download the proper installer.
-    +   This url is included in the JSON response 'download_link' and 'package' fields.
 +   `/plugin_info.json`
     +   An 'info' request that returns a JSON object for all available plugins.
     +   Specifically intended for the WordPress `update_plugins_{$hostname}` filter available since version 5.8.
     +   May be used as your 'Update URI' for all of your plugins but does not provide plugin information (View Details).
++   `{pluginname}.proxy`
+    +   A 'proxy' request to download the default branch, pre-release, or latest release .zip file.
+    +   Used specifically by WordPress updater to download the proper installer.
+    +   This url is generated and included in the JSON response 'download_link' and 'package' fields.
+
+All API URLs may include more specific paths:  
++   `/release/{pluginname}.json` to specify only the latest release.
++   `/prerelease/{pluginname}.json` to specify only the most recent pre-release.
++   `/branch/{pluginname}.json` to specify only the default branch.
+
+Additionally, a `update_id` parameter can be added to override the default tag or release id:  
++   `/release/{pluginname}.json?update_id=12345678` gets the release with id '12345678'.
++   `/prerelease/{pluginname}.json?update_id=v1.2.3` gets the pre-release with tag 'v1.2.3'.
++   `/branch/{pluginname}.json?update_id=beta1` gets the 'beta1' branch.
 
 \* Note: you may use the alternate '-' or '+' URI (/{pluginname}-json or /{pluginname}+json).
 
@@ -204,7 +214,7 @@ In addition:
 
 		$update_uri = add_query_arg(['environment'=>wp_get_environment_type()],update_uri);
 
-Using this along with setting your Github source to 'Either' will allow updates from the default branch for non-production systems and from the latest release for production systems.
+Using this along with setting your Github source to 'Select by Environment' will allow updates from the most recent pr-release or the default branch for non-production systems and from the latest release for production systems.
 
 ### JSON Example
 
@@ -222,9 +232,9 @@ This plugin is [available here on Github](https://github.com/EarthAsylum/eacsoft
 
 ### Screenshots
 
-6. Software Registry → Software Products → {product} → Github Hosting
+1. Software Registry → Software Products → {product} → Github Hosting
 ![{eac}SoftwareRegistry Software Product](https://ps.w.org/eacsoftwareregistry-software-taxonomy/assets/screenshot-6.png)
 
-7. WordPress → Plugins → Update Plugin
+2. WordPress → Plugins → Update Plugin
 ![Automatic Plugin Update](https://ps.w.org/eacsoftwareregistry-software-taxonomy/assets/plugin_update.png)
 

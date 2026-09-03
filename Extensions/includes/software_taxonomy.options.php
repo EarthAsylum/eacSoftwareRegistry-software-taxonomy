@@ -5,10 +5,10 @@
  * @category	WordPress Plugin
  * @package		{eac}SoftwareRegistry
  * @author		Kevin Burkholder <KBurkholder@EarthAsylum.com>
- * @copyright	Copyright (c) 2024 EarthAsylum Consulting <www.earthasylum.com>
+ * @copyright	Copyright (c) 2026 EarthAsylum Consulting <www.earthasylum.com>
  *
  * included for register_options() method
- * @version 24.1123.1
+ * @version 26.0903.1
  */
 
 defined( 'ABSPATH' ) or exit;
@@ -160,6 +160,7 @@ $this->term_option_fields =
 			'github_plugin_slug'	=> array(
 						'type'		=> 	'text',
 						'label'		=> 	'WordPress Plugin Slug',
+						'default' 	=>	($term) ? "{$term->slug}/{$term->slug}.php" : "",
 						'info'		=>	'The {directory}/{plugin.php} slug of the WordPress plugin. '.
 										'This field is case-sensitive and must match the slug name used when installed in WordPress.',
 						'attributes'=>	['placeholder'=> ($term) ? "{$term->slug}/{$term->slug}.php" : "{directory}/{plugin}.php"],
@@ -173,27 +174,30 @@ $this->term_option_fields =
 			'github_source'			=> array(
 						'type'		=>	'select',
 						'label'		=>	'Repository Source',
-						'options'	=>	[	'Release (latest)'				=> 'release',
-											'Branch (default)'				=> 'branch',
-											'Either (release or branch)' 	=> 'either' ],
+						'options'	=>	[	'Release (latest)'			=> 'release',
+											'Pre-Release (latest)'		=> 'prerelease',
+											'Branch (default)'			=> 'branch',
+											'Select by Environment' 	=> 'select' 	],
 						'default'	=>	'release',
 						'info'		=>	"Select which source to use from the repository.",
 						'help'		=>	"[info]<br>Use the release feature in GitHub to control when your plugin is available for production use. ".
-										"If your WordPress updater passes an 'environment' value in the update uri and this fields is set to 'either', ".
-										"the latest release will be used for 'production' environments while the default branch will be used for all others."
+										"If your WordPress updater passes an 'environment' value in the update uri and this fields is set to 'Select', ".
+										"the latest release will be used for 'production' environments while the latest pre-release or default branch  ".
+										"will be used for all others environments."
 			),
 			'github_sourceId'		=> array(
 						'type'		=> 	'text',
 						'label'		=> 	'Tag Name',
 						'info'		=>	'(Optional) Specific release or branch tag name (or id). '.
 										'<br>When blank, use latest release or default branch.',
+						'attributes'=>	['placeholder'=>'v1.2.3 | main'],
 			),
 			'github_readme'			=> array(
 						'type'		=>	'text',
 						'label'		=>	'Path to readme.txt',
 						'default'	=>	'/readme.txt',
-						'info'		=>	"Pathname within the repository to the readme.txt file.",
-						'help'		=>	"[info]<br>If omitted, the json file will be built from repository information.",
+						'info'		=>	"Override pathname, within the repository, to the readme.txt file.",
+			//			'help'		=>	"[info]<br>If missing, the json file will be built from repository information.",
 						'attributes'=>	['placeholder'=>'/readme.txt'],
 			),
 			'github_token'			=> array(

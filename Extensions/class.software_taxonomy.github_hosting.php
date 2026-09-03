@@ -15,7 +15,7 @@ trait software_product_github_hosting
 	/**
 	 * @var string trait version
 	 */
-	private $TRAIT_VERSION 		= '26.0821.1';
+	private $TRAIT_VERSION 		= '26.0903.1';
 
 	/**
 	 * @var string local folder
@@ -63,7 +63,7 @@ trait software_product_github_hosting
 		'repository' 			=> '',					// Github {owner}/{repo}
 		'token'					=> '',					// personal access token
 		'readme'				=> '/readme.txt',		// path within repository to readme.txt
-		'source'				=> 'either',			// 'latest_release' | 'default_branch' | 'either'
+		'source'				=> 'select',			// 'release' | prerelease | 'branch' | 'select'
 		'sourceId'				=> '',					// release or branch id/tag
 		// not from term, may be set from repository custom property (wp-sections)
 		'sections' 				=> [
@@ -301,7 +301,7 @@ trait software_product_github_hosting
 		$api_shortcut = trim($api_shortcut,'/');
 		$this->github_api_path = trailingslashit(home_url( $api_shortcut ));
 
-		$expresion	= '^' . $api_shortcut . '/(branch/|release/)?(.+)([\.\-\+])(json|zip|proxy)(\?.*)?$';
+		$expresion	= '^' . $api_shortcut . '/(branch/|prerelease/|release/)?(.+)([\.\-\+])(json|zip|proxy)(\?.*)?$';
 		$endpont	= 'index.php?rest_route=/'.$this->github_namespace.'/$matches[1]$matches[2]$matches[3]$matches[4]';
 		$rules 		= get_option( 'rewrite_rules', array() );
 
@@ -325,7 +325,7 @@ trait software_product_github_hosting
 		/* when getting the info/update api json file */
 		register_rest_route
 		(
-			$this->github_namespace, '/(?P<update_source>branch/|release/)?(?P<update_slug>.+)(?P<rdelim>[\.\-\+])json',
+			$this->github_namespace, '/(?P<update_source>branch/|prerelease/|release/)?(?P<update_slug>.+)(?P<rdelim>[\.\-\+])json',
 			array([
 				'methods'				=> 'GET',
 				'callback'				=> array( $this, 'rest_api_info' ),
@@ -341,7 +341,7 @@ trait software_product_github_hosting
 		/* when downloading via the WordPress plugin update api (download_link/package) */
 		register_rest_route
 		(
-			$this->github_namespace, '/(?P<update_source>branch/|release/)(?P<update_slug>.+)[\.\-\+]proxy',
+			$this->github_namespace, '/(?P<update_source>branch/|prerelease/|release/)(?P<update_slug>.+)[\.\-\+]proxy',
 			array([
 				'methods'				=> 'GET',
 				'callback'				=> array( $this, 'rest_api_proxy' ),
@@ -357,7 +357,7 @@ trait software_product_github_hosting
 		/* when downloading zip file (i.e. from external link) */
 		register_rest_route
 		(
-			$this->github_namespace, '/(?P<update_source>branch/|release/)?(?P<update_slug>.+)[\.\-\+]zip',
+			$this->github_namespace, '/(?P<update_source>branch/|prerelease/|release/)?(?P<update_slug>.+)[\.\-\+]zip',
 			array([
 				'methods'				=> 'GET',
 				'callback'				=> array( $this, 'rest_api_download' ),
@@ -383,7 +383,7 @@ trait software_product_github_hosting
 		$this->route = [
 			'slug' 		=> sanitize_text_field($request->get_param('update_slug')), 	// plugin name
 			'type' 		=> sanitize_text_field($request->get_param('update_type')),		// info|proxy|download
-			'source'	=> trim(sanitize_text_field($request->get_param('update_source')),'/'),	// branch|release
+			'source'	=> trim(sanitize_text_field($request->get_param('update_source')),'/'),	// branch||prerelease|release
 			'sourceId'	=> sanitize_text_field($request->get_param('update_id')),			// branch name|release id
 			'delim' 	=> sanitize_text_field($request->get_param('rdelim')),			// .|-|+
 		];
@@ -398,7 +398,7 @@ trait software_product_github_hosting
 		}
 
 		/* validate source */
-		if (! in_array($this->route['source'],['','branch','release','either','default_branch','latest_release']) )
+		if (! in_array($this->route['source'],['','branch','prerelease','release','either','default_branch','latest_prerelease','latest_release']) )
 		{
 			return $this->log_response($request,
 				new \WP_Error( 'github_invalid_source', __("invalid route source requested"),
@@ -610,7 +610,7 @@ trait software_product_github_hosting
 		$this->options 	= array_merge($this->options,get_object_vars($term));
 		$termMeta 		= $this->get_term_meta($term->term_id);
 		foreach ($termMeta as $name => $value) {
-			if (substr($name,0,6) == 'github') {
+			if (substr($name,0,6) == 'github' && !empty($value)) {
 				$this->options[substr($name,7)] = $value;				// e.g. github_repository => repository
 			}
 		}
@@ -734,16 +734,19 @@ trait software_product_github_hosting
 			case 'default_branch':
 				$this->options['source'] 	= 'branch';
 				break;
+			case 'latest_prerelease':
+				$this->options['source']	= 'prerelease';
+				break;
 			case 'latest_release':
 				$this->options['source']	= 'release';
 				break;
 			case 'any':
 			case 'either':
-				$this->options['source'] 	= 'either';
-				/* if environment parameter - ?environment=production,
-				   decide source for production/non-production */
+			case 'select':	// try release, prerelease, branch
+				$this->options['source'] = 'select';
+				// if environment parameter - ?environment=production, use ony release
 				if ($param = $request->get_param('environment')) {
-					$this->options['source'] = ($param != 'production') ? 'branch' : 'release';
+					if ($param == 'production') $this->options['source'] = 'release';
 				}
 				break;
 		}
@@ -769,17 +772,15 @@ trait software_product_github_hosting
 	private function getPluginRepository()
 	{
 		/* get the repository */
-		$contentURL = sprintf("https://api.github.com/repos/%s",
+		$this->route['url'] = sprintf("https://api.github.com/repos/%s",
 						$this->options['repository']
 					);
 
-		if (! $content = $this->file_get_contents($contentURL,false,'json'))
+		if (! $content = $this->file_get_contents($this->route['url'],false,'json'))
 		{
 			return new \WP_Error( 'github_no_repository', 'unable to access repository '.$this->options['repository'],
 				[	'status'	=> 400,
-					'url'		=> $contentURL,
 					'route' 	=> $this->route,
-					'response'	=> $http_response_header
 				]);
 		}
 
@@ -795,65 +796,124 @@ trait software_product_github_hosting
 	private function getPluginRelease()
 	{
 		/* get the latest release */
-		if (in_array($this->options['source'],['either','release']))
+		if (in_array($this->options['source'],['select','release']))
 		{
-			if (in_array($this->options['sourceId'],['','default'])) {
-				$this->options['sourceId'] = 'latest';
+			if ($release = $this->getPluginLatestRelease()) {
+				return $release;
 			}
-			$contentURL = sprintf("https://api.github.com/repos/%s/releases/%s",
-				$this->repository['full_name'],
-				(is_numeric($this->options['sourceId']) || $this->options['sourceId'] == 'latest')
-					? $this->options['sourceId'] 			// 'latest' | release id
-					: 'tags/'.$this->options['sourceId'] 	// | tag name
-			);
+		}
 
-			if ($content = $this->file_get_contents($contentURL,false,'json')) {
-				$content = json_decode($content,true);
-				$this->options['source'] 	= 'release';
-				$this->options['sourceId'] 	= $content['id'];
-				return $content;
+		/* get the latest pre-release */
+		if (in_array($this->options['source'],['select','prerelease']))
+		{
+			if ($release = $this->getPluginLatestPreRelease()) {
+				return $release;
 			}
 		}
 
 		/* use the default branch to populate release array */
-		if (in_array($this->options['source'],['either','branch']))
+		if (in_array($this->options['source'],['select','branch']))
 		{
-			if (in_array($this->options['sourceId'],['','default','latest'])) {
-				$this->options['sourceId'] = $this->repository['default_branch'];
-			}
-			$contentURL = sprintf("https://api.github.com/repos/%s/branches/%s",
-				$this->repository['full_name'],
-				$this->options['sourceId'] // $this->repository['default_branch']
-			);
-
-			if ($content = $this->file_get_contents($contentURL,false,'json')) {
-				$content = json_decode($content,true);
-				$this->options['source'] 	= 'branch';
-				$this->options['sourceId'] 	= $content['name'];
-				return [
-					'url' 			=> $content['_links']['self'],
-					'html_url'		=> $content['_links']['html'],
-					'author'		=> $content['commit']['author'],
-					'tag_name' 		=> $content['name'], //$this->repository['default_branch'], // 'main' or 'master'
-					'created_at' 	=> $this->repository['created_at'],
-					'updated_at' 	=> $this->repository['updated_at'],
-				//	'published_at' 	=> max($this->repository['pushed_at'],$this->repository['updated_at']),
-					'published_at' 	=> $content['commit']['commit']['committer']['date'],
-					'zipball_url'	=> sprintf("https://api.github.com/repos/%s/zipball/%s",
-										$this->repository['full_name'],
-										$content['name'] //$this->repository['default_branch']
-									),
-				];
+			if ($release = $this->getPluginDefaultBranch()) {
+				return $release;
 			}
 		}
 
-		/* no release and/or branch */
+		/* no release or branch */
 		return new \WP_Error( 'github_no_source', 'unable to read '.$this->options['source'].':'.$this->options['sourceId'].' from repository',
 			[	'status'	=> 400,
-				'url'		=> $contentURL,
 				'route' 	=> $this->route,
-				'response'	=> $http_response_header
 			]);
+	}
+
+
+	/**
+	 * getPluginLatestRelease - get github latest release
+	 *
+	 * @return array|WP_Error github release array
+	 */
+	private function getPluginLatestRelease()
+	{
+		$sourceId = (in_array($this->options['sourceId'],['','default']))
+			? 'latest' : $this->options['sourceId'];
+		$this->route['url'] = sprintf("https://api.github.com/repos/%s/releases/%s",
+			$this->repository['full_name'],
+			(is_numeric($sourceId) || $sourceId == 'latest')
+				? $sourceId  			// 'latest' | release id
+				: 'tags/'.$sourceId  	// | tag name
+		);
+
+		if ($content = $this->file_get_contents($this->route['url'],false,'json')) {
+			$content = json_decode($content,true);
+			$this->options['source'] 	= 'release';
+			$this->options['sourceId'] 	= $content['id'];
+			return $content;
+		}
+		return false;
+	}
+
+
+	/**
+	 * getPluginLatestPreRelease - get github latest pre-release
+	 *
+	 * @return array|WP_Error github release array
+	 */
+	private function getPluginLatestPreRelease()
+	{
+		$sourceId = (in_array($this->options['sourceId'],['','default']))
+			? 'latest' : $this->options['sourceId'];
+		$this->route['url'] = sprintf("https://api.github.com/repos/%s/releases",
+			$this->repository['full_name']
+		);
+
+		if ($content = $this->file_get_contents($this->route['url'],false,'json')) {
+			$content = json_decode($content,true);
+			foreach ($content as $release) {
+				if ($release['prerelease']) {
+					$this->options['source'] 	= 'prerelease';
+					$this->options['sourceId'] 	= $release['id'];
+					return $release;
+				}
+			}
+		}
+		return false;
+	}
+
+
+	/**
+	 * getPluginLatestRelease - get github latest release
+	 *
+	 * @return array|WP_Error github release array
+	 */
+	private function getPluginDefaultBranch()
+	{
+		$sourceId = (in_array($this->options['sourceId'],['','default','latest']))
+			? $this->repository['default_branch'] : $this->options['sourceId'];
+		$this->route['url'] = sprintf("https://api.github.com/repos/%s/branches/%s",
+			$this->repository['full_name'],
+			$sourceId
+		);
+
+		if ($content = $this->file_get_contents($this->route['url'],false,'json')) {
+			$content = json_decode($content,true);
+			$this->options['source'] 	= 'branch';
+			$this->options['sourceId'] 	= $content['name'];
+			return [
+				'url' 			=> $content['_links']['self'],
+				'html_url'		=> $content['_links']['html'],
+				'author'		=> $content['commit']['author'],
+				'tag_name' 		=> $content['name'], //$this->repository['default_branch'], // 'main' or 'master'
+				'created_at' 	=> $this->repository['created_at'],
+				'updated_at' 	=> $this->repository['updated_at'],
+			//	'published_at' 	=> max($this->repository['pushed_at'],$this->repository['updated_at']),
+				'published_at' 	=> $content['commit']['commit']['committer']['date'],
+				'zipball_url'	=> sprintf("https://api.github.com/repos/%s/zipball/%s",
+									$this->repository['full_name'],
+									$content['name'] //$this->repository['default_branch']
+								),
+			];
+		}
+		return false;
 	}
 
 
@@ -885,7 +945,6 @@ trait software_product_github_hosting
 			return new \WP_Error( 'github_no_readme', 'unable to process '.$this->options['readme'].' from repository',
 				[	'status'	=> 400,
 					'file'		=> $readme,
-					'response'	=> $http_response_header
 				]);
 		}
 
@@ -949,7 +1008,7 @@ trait software_product_github_hosting
 		{
 			foreach ($this->repository['custom_properties'] as $name => $value)
 			{
-				if (substr($name,0,3) != 'wp-') continue;
+				if (!str_starts_with($name,'wp-')) continue;
 				if ($name == 'wp-sections') { // wp-sections = "description,changelog,..."
 					$sections = array_map('trim',
 						explode("\n", str_replace([',',' '],"\n",strtolower(esc_attr($value))))
@@ -1527,6 +1586,7 @@ trait software_product_github_hosting
 				'slug'				=> $plugin_info['slug'],
 				'plugin' 			=> $plugin_info['plugin'],
 				'version'			=> $plugin_info['version'],
+				'new_version'		=> $plugin_info['version'],
 				'url'				=> $plugin_info['homepage'] ?? '',
 				'package'			=> $plugin_info['download_link'] ?? '',
 				'requires'			=> $plugin_info['requires'] ?? '',
