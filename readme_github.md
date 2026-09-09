@@ -8,7 +8,7 @@
 
 Plugin URI:         https://swregistry.earthasylum.com/software-taxonomy/  
 Author:             [EarthAsylum Consulting](https://www.earthasylum.com)  
-Last Updated:       03-Sep-2026  
+Last Updated:       08-Sep-2026  
 Contributors:       [kevinburkholder](https://profiles.wordpress.org/kevinburkholder)  
 Donate link:        https://github.com/sponsors/EarthAsylum  
 License:            GPLv3 or later  
@@ -35,10 +35,15 @@ Like a WordPress plugin, your *self-hosted* plugin should have a well-formed rea
 #### Recommendations
 
 +   Use GitHub releases to control what and when a version is ready for production.
-    +   Ability to install the latest release on production systems or the most recent pre-release or default branch on non-production.
-+   Tag your release with a version number (using semantic versioning: M.m.p).
+    +   When using `?environment={wp environment}` on the api url:
+        +   Install the latest release on production systems,
+        +   -or- the most recent pre-release or default branch on staging,
+        +   -or- the default branch on development or local environments.
+
++   Tag your release and pre-release with a version number (using semantic versioning: M.m.p).
     +   Tags are used in zip file names.
-+   Include a description (change log) with your release.
+
++   Include a description (change log) with your release/pre-release.
 
 If necessary, *custom properties* can be set in your github repository to provide missing readme header values to WordPress. For example, WordPress needs a `requires_php` header; you can set a custom property named `wp-requires_php` with a value such as "8.0" to be used if the header is not found in the readme.txt file. Any custom property prefixed with "wp-" can be used.
 
@@ -79,13 +84,16 @@ Additionally, any image assets in one of the aforementioned folders are download
     +   An 'info' request for the plugin named '{pluginname}'.
     +   Returns a JSON object built from the readme.txt file.
     +   This is your 'Update URI' for a single plugin.
+
 +   `/{pluginname}.zip`
     +   A 'download' request that results in a redirect to the plugin .zip file.
     +   May be used for external links (e.g. in your e-commerce setup) to download the current version.
+
 +   `/plugin_info.json`
     +   An 'info' request that returns a JSON object for all available plugins.
     +   Specifically intended for the WordPress `update_plugins_{$hostname}` filter available since version 5.8.
     +   May be used as your 'Update URI' for all of your plugins but does not provide plugin information (View Details).
+
 +   `{pluginname}.proxy`
     +   A 'proxy' request to download the default branch, pre-release, or latest release .zip file.
     +   Used specifically by WordPress updater to download the proper installer.
@@ -171,9 +179,11 @@ If not, you will need to include code within your plugin using the following fil
 +   `plugins_api`, `plugin_information` action
     +   See [plugins_api](https://developer.wordpress.org/reference/functions/plugins_api/)
     +   Use the 'Update URI' to retrieve and provide the JSON object needed for the WordPress 'View Info/Details' tabs.
+
 +   `site_transient_update_plugins`
     +   See [support the auto-updates UI](https://make.wordpress.org/core/2020/07/30/recommended-usage-of-the-updates-api-to-support-the-auto-updates-ui-for-plugins-and-themes-in-wordpress-5-5/)
     +   For WordPress versions prior to 5.8, use this filter to provide the updater object.
+
 +   `update_plugins_{$hostname}`
     +   See [update plugins {$hostname}](https://developer.wordpress.org/reference/hooks/update_plugins_hostname/)
     +   For WordPress versions 5.8 or greater, use this filter to provide the updater object.
@@ -214,7 +224,8 @@ In addition:
 
 		$update_uri = add_query_arg(['environment'=>wp_get_environment_type()],update_uri);
 
-Using this along with setting your Github source to 'Select by Environment' will allow updates from the most recent pr-release or the default branch for non-production systems and from the latest release for production systems.
+Using this along with setting your Github Source to 'Select by Environment' will allow updates from:
+the latest release on production systems, the most recent pre-release or the default branch on staging systems, the default branch only on development systems.
 
 ### JSON Example
 

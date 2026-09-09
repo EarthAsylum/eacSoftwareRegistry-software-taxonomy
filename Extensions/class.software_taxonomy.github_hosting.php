@@ -15,7 +15,7 @@ trait software_product_github_hosting
 	/**
 	 * @var string trait version
 	 */
-	private $TRAIT_VERSION 		= '26.0903.1';
+	private $TRAIT_VERSION 		= '26.0908.1';
 
 	/**
 	 * @var string local folder
@@ -743,10 +743,9 @@ trait software_product_github_hosting
 			case 'any':
 			case 'either':
 			case 'select':	// try release, prerelease, branch
-				$this->options['source'] = 'select';
-				// if environment parameter - ?environment=production, use ony release
+				$this->options['source'] 	= 'select';
 				if ($param = $request->get_param('environment')) {
-					if ($param == 'production') $this->options['source'] = 'release';
+					$this->options['source'] = $param;
 				}
 				break;
 		}
@@ -795,27 +794,36 @@ trait software_product_github_hosting
 	 */
 	private function getPluginRelease()
 	{
-		/* get the latest release */
-		if (in_array($this->options['source'],['select','release']))
-		{
-			if ($release = $this->getPluginLatestRelease()) {
-				return $release;
-			}
-		}
+		$source = match($this->options['source']) {
+			'local',
+			'development',
+			'branch'		=> ['branch'],
 
-		/* get the latest pre-release */
-		if (in_array($this->options['source'],['select','prerelease']))
-		{
-			if ($release = $this->getPluginLatestPreRelease()) {
-				return $release;
-			}
-		}
+			'staging',
+			'prerelease'	=> ['prerelease','branch'],
 
-		/* use the default branch to populate release array */
-		if (in_array($this->options['source'],['select','branch']))
+			'production',
+			'release',
+			'select'		=> ['release','prerelease','branch'],
+			default			=> ['release','prerelease','branch'],
+		};
+
+		foreach($source as $select)
 		{
-			if ($release = $this->getPluginDefaultBranch()) {
-				return $release;
+			switch ($select)
+			{
+				/* use the default branch to populate release array */
+				case 'branch':
+					if ($release = $this->getPluginDefaultBranch()) return $release;
+					break;
+				/* get the latest pre-release */
+				case 'prerelease':
+					if ($release = $this->getPluginLatestPreRelease()) return $release;
+					break;
+				/* get the latest release */
+				case 'release':
+					if ($release = $this->getPluginLatestRelease()) return $release;
+					break;
 			}
 		}
 

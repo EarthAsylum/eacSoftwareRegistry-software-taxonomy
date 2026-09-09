@@ -1,8 +1,8 @@
 === {eac}SoftwareRegistry Software Taxonomy ===
 Plugin URI:         https://swregistry.earthasylum.com/software-taxonomy/
 Author:             [EarthAsylum Consulting](https://www.earthasylum.com)
-Stable tag:         2.1.2
-Last Updated:       03-Sep-2026
+Stable tag:         2.1.3
+Last Updated:       08-Sep-2026
 Requires at least:  5.8
 Tested up to:       7.1
 Requires PHP:       8.1
@@ -158,6 +158,13 @@ You should receive a copy of the GNU General Public License along with this prog
 
 
 == Changelog ==
+
+= Version 2.1.3 – September 8, 2026 =
+
++	Fix/enhance proper selection of branch/prerelease/release when selected by environment.
+	+	Local, Development = default branch.
+	+	Staging = pre-release or default branch.
+	+	Production = release, pre-release or default branch.
 
 = Version 2.1.2 – September 3, 2026 =
 
