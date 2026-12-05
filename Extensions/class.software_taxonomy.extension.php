@@ -7,8 +7,10 @@ namespace EarthAsylumConsulting\Extensions;
  * @category	WordPress Plugin
  * @package		{eac}SoftwareRegistry
  * @author		Kevin Burkholder <KBurkholder@EarthAsylum.com>
- * @copyright	Copyright (c) 2025 EarthAsylum Consulting <www.earthasylum.com>
+ * @copyright	Copyright (c) 2026 EarthAsylum Consulting <www.earthasylum.com>
  */
+
+defined( 'ABSPATH' ) or exit;
 
 include('class.software_taxonomy.github_hosting.php');
 
@@ -22,7 +24,7 @@ class software_product_taxonomy extends \EarthAsylumConsulting\abstract_extensio
 	/**
 	 * @var string extension version
 	 */
-	const VERSION	= '25.0720.1';
+	const VERSION	= '26.1204.1';
 
 	/**
 	 * @var string taxonomy name
@@ -318,26 +320,26 @@ class software_product_taxonomy extends \EarthAsylumConsulting\abstract_extensio
 		register_taxonomy(self::TAXONOMY_NAME,
 			array($this->plugin::CUSTOM_POST_TYPE),
 			array(
-				'label'				=> esc_html__('Software Products', $this->plugin->PLUGIN_TEXTDOMAIN),
+				'label'				=> esc_html__('Software Products', 'eacSoftwareRegistry'),
 				'labels'			=> array(
-					'name'					=> 	esc_html__('{eac}SoftwareRegistry Software Products', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'singular_name'			=> 	esc_html__('{eac}SoftwareRegistry Software Product', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'menu_name'				=> 	esc_html__('Software Products', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'search_items'			=> 	esc_html__('Search Software Products', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'all_items'				=> 	esc_html__('All Software Products', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'edit_item'				=> 	esc_html__('Edit Software Product', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'update_item'			=> 	esc_html__('Update Software Product', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'add_new_item'			=> 	esc_html__('Add New Software Product', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'new_item_name'			=> 	esc_html__('New Software Product', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'add_or_remove_items'	=> 	esc_html__('Add or Remove Products', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'not_found'				=> 	esc_html__('No products found', $this->plugin->PLUGIN_TEXTDOMAIN),
-					'back_to_items'			=> 	esc_html__('&larr; Back to Software Products', $this->plugin->PLUGIN_TEXTDOMAIN),
+					'name'					=> 	esc_html__('{eac}SoftwareRegistry Software Products', 'eacSoftwareRegistry'),
+					'singular_name'			=> 	esc_html__('{eac}SoftwareRegistry Software Product', 'eacSoftwareRegistry'),
+					'menu_name'				=> 	esc_html__('Software Products', 'eacSoftwareRegistry'),
+					'search_items'			=> 	esc_html__('Search Software Products', 'eacSoftwareRegistry'),
+					'all_items'				=> 	esc_html__('All Software Products', 'eacSoftwareRegistry'),
+					'edit_item'				=> 	esc_html__('Edit Software Product', 'eacSoftwareRegistry'),
+					'update_item'			=> 	esc_html__('Update Software Product', 'eacSoftwareRegistry'),
+					'add_new_item'			=> 	esc_html__('Add New Software Product', 'eacSoftwareRegistry'),
+					'new_item_name'			=> 	esc_html__('New Software Product', 'eacSoftwareRegistry'),
+					'add_or_remove_items'	=> 	esc_html__('Add or Remove Products', 'eacSoftwareRegistry'),
+					'not_found'				=> 	esc_html__('No products found', 'eacSoftwareRegistry'),
+					'back_to_items'			=> 	esc_html__('&larr; Back to Software Products', 'eacSoftwareRegistry'),
 					'name_field_description'=> '[<em>registry_title</em>] '.
-												esc_html__('The Software Product display name.', $this->plugin->PLUGIN_TEXTDOMAIN),
+												esc_html__('The Software Product display name.', 'eacSoftwareRegistry'),
 					'slug_field_description'=> '[<em>registry_product</em>] '.
-												esc_html__('The Software Product Id used to programmatically identify the registered product.', $this->plugin->PLUGIN_TEXTDOMAIN),
+												esc_html__('The Software Product Id used to programmatically identify the registered product.', 'eacSoftwareRegistry'),
 					'desc_field_description'=> '[<em>registry_description</em>] '.
-												esc_html__('The Software Product Description.', $this->plugin->PLUGIN_TEXTDOMAIN),
+												esc_html__('The Software Product Description.', 'eacSoftwareRegistry'),
 				),
 				'hierarchical'			=> false,
 				'meta_box_cb'			=> false,
@@ -566,12 +568,14 @@ class software_product_taxonomy extends \EarthAsylumConsulting\abstract_extensio
 		{
 			$width = (in_array($groupName,['registrar_contact','github_hosting'])) ? 50 : 15;
 			echo "<tr><td style='padding: 0;'>\n";
+			//  phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo $this->plugin->html_input_section($groupName, $optionMeta);
 			foreach ($optionMeta as $optionKey => $optionData)
 			{
 				$this->plugin->html_input_help(self::HELPTAB_NAME, $optionKey, $optionData);
 				if ($optionData['type'] == 'help') continue;
 				$optionValue = $termMeta[$optionKey] ?? $optionData['default'] ?? '';
+				//  phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo $this->plugin->html_input_block($optionKey, $optionData, $optionValue, $width);
 				if ($groupName == 'license_limitations')
 				{
@@ -643,7 +647,7 @@ class software_product_taxonomy extends \EarthAsylumConsulting\abstract_extensio
 		{
 			if (array_key_exists($optionKey,$_POST) )
 			{
-				$value = sanitize_text_field($_POST[$optionKey]);
+				$value = sanitize_text_field(wp_unslash($_POST[$optionKey]));
 				update_term_meta($term_id, $optionKey, $value);
 			}
 		}

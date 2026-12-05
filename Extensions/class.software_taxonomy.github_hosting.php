@@ -10,12 +10,14 @@ namespace EarthAsylumConsulting\Extensions;
  * @copyright	Copyright (c) 2026 EarthAsylum Consulting <www.earthasylum.com>
  */
 
+defined( 'ABSPATH' ) or exit;
+
 trait software_product_github_hosting
 {
 	/**
 	 * @var string trait version
 	 */
-	private $TRAIT_VERSION 		= '26.0908.1';
+	private $TRAIT_VERSION 		= '26.1204.1';
 
 	/**
 	 * @var string local folder
@@ -392,7 +394,7 @@ trait software_product_github_hosting
 		if (! in_array($this->route['type'],['info','proxy','download']) )
 		{
 			return $this->log_response($request,
-				new \WP_Error( 'github_invalid_route', __("invalid route type requested"),
+				new \WP_Error( 'github_invalid_route', __("invalid route type requested",'eacSoftwareRegistry'),
 					[ 'status' => 400, 'route' => $this->route ])
 			);
 		}
@@ -401,7 +403,7 @@ trait software_product_github_hosting
 		if (! in_array($this->route['source'],['','branch','prerelease','release','either','default_branch','latest_prerelease','latest_release']) )
 		{
 			return $this->log_response($request,
-				new \WP_Error( 'github_invalid_source', __("invalid route source requested"),
+				new \WP_Error( 'github_invalid_source', __("invalid route source requested",'eacSoftwareRegistry'),
 					[ 'status' => 400, 'route' => $this->route ])
 			);
 		}
@@ -420,7 +422,7 @@ trait software_product_github_hosting
 					break;
 				default:
 					return $this->log_response($request,
-						new \WP_Error( 'github_unauthorized', __("unauthorized request"),
+						new \WP_Error( 'github_unauthorized', __("unauthorized request",'eacSoftwareRegistry'),
 							[ 'status' => 401, 'route' => $this->route ])
 					);
 			}
@@ -439,7 +441,7 @@ trait software_product_github_hosting
 			if (is_wp_error($registration) || !is_array($registration) || (in_array($registration['registry_status'],['expired','terminated'])))
 			{
 				return $this->log_response($request,
-					new \WP_Error( 'github_unauthorized', __("invalid or inactive registration"),
+					new \WP_Error( 'github_unauthorized', __("invalid or inactive registration",'eacSoftwareRegistry'),
 						[ 'status' => 401, 'route' => $this->route ])
 				);
 			}
@@ -451,7 +453,7 @@ trait software_product_github_hosting
 			if (! $term = get_term_by( 'slug', $this->route['slug'], self::TAXONOMY_NAME))
 			{
 				return $this->log_response($request,
-					new \WP_Error( 'github_invalid_slug', __("requested slug name not found"),
+					new \WP_Error( 'github_invalid_slug', __("requested slug name not found",'eacSoftwareRegistry'),
 						[ 'status' => 404, 'route' => $this->route ])
 				);
 			}
@@ -460,7 +462,7 @@ trait software_product_github_hosting
 			||   (! $this->get_term_meta($term->term_id, 'github_repository')) )
 			{
 				return $this->log_response($request,
-					new \WP_Error( 'github_invalid_config', __("requested slug not configured"),
+					new \WP_Error( 'github_invalid_config', __("requested slug not configured",'eacSoftwareRegistry'),
 						[ 'status' => 412, 'route' => $this->route ])
 				);
 			}
@@ -669,7 +671,7 @@ trait software_product_github_hosting
 		/* this really shouldn't happen, but... */
 		if (! $plugin_info["download_link"])
 		{
-			return new \WP_Error( 'github_not_found', __("requested file not found"),
+			return new \WP_Error( 'github_not_found', __("requested file not found",'eacSoftwareRegistry'),
 					[ 'status' => 404, 'route' => $this->route ]);
 		}
 
@@ -1163,11 +1165,15 @@ trait software_product_github_hosting
 				] as $version)
 			{
 				if ( $text = \eacParseReadme::getSection("upgrade notice/{$version}") ) {
-					$plugin_info['sections']['upgrade_notice'] .= $text;
+					if (! str_contains($plugin_info['sections']['upgrade_notice'], $text)) {
+						$plugin_info['sections']['upgrade_notice'] .= $text;
+					}
 					break;
 				}
 				if ( $text = \eacParseReadme::getSection("upgrade notice/version {$version}") ) {
-					$plugin_info['sections']['upgrade_notice'] .= $text;
+					if (! str_contains($plugin_info['sections']['upgrade_notice'], $text)) {
+						$plugin_info['sections']['upgrade_notice'] .= $text;
+					}
 					break;
 				}
 			}
@@ -1346,7 +1352,7 @@ trait software_product_github_hosting
 	{
 		/* default to download release zip, which generally won't work for WordPress */
 		$plugin_info["download_link"] = $this->release['zipball_url'];
-		$plugin_info["last_updated"]  = date('Y-m-d H:i:s P',strtotime($this->release['published_at']));
+		$plugin_info["last_updated"]  = gmdate('Y-m-d H:i:s P',strtotime($this->release['published_at']));
 		$isZipball = true; // we need to reprocess (full repository) zipballs
 
 		$maybe_files = [
@@ -1526,7 +1532,7 @@ trait software_product_github_hosting
 		$downloadFile = $this->LOCAL_PATH.'/'.$downloadName;
 		/* copy temp file to get owner/group set */
 		$this->fs->copy($tempZipFile, $downloadFile, true);
-		unlink($tempZipFile);
+		wp_delete_file($tempZipFile);
 
 		$this->fs->chmod($downloadFile, FS_CHMOD_FILE | 0660);
 		$this->fs->touch($downloadFile,strtotime($this->release['published_at']));
@@ -1534,10 +1540,10 @@ trait software_product_github_hosting
 
 		/* Delete all files from delete list, this folder is created by web user, not fs user */
 		foreach ($filesToDelete as $file) {
-			unlink($file);
+			wp_delete_file($file);
 		}
 		foreach (array_reverse(array_unique($foldersToDelete)) as $file) {
-			rmdir($file);
+			$this->fs->rmdir($file);
 		}
 
 		return $plugin_info;
@@ -1557,6 +1563,7 @@ trait software_product_github_hosting
 		if (file_exists($distignore)) {		// local file included in zipball
 			$distignore 	= file($distignore,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);
 		} else {							// retrieve from github branch/release
+			//  phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting
 			$level = error_reporting(0);
 			$distignore 	= sprintf("https://raw.githubusercontent.com/%s/%s/%s",
 									$this->repository['full_name'],
@@ -1564,6 +1571,7 @@ trait software_product_github_hosting
 									'.distignore',
 								);
 			$distignore 	= file($distignore,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES);
+			//  phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting
 			error_reporting($level);
 		}
 
@@ -1749,12 +1757,14 @@ trait software_product_github_hosting
 	 */
 	private function file_get_contents(string $filename, bool $use_include_path = false, $context = null): string|false
 	{
+		//  phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting
 		$level = error_reporting(0);
 		if (is_string($context)) {
 			/* set the stream context for github reading */
 			$context = $this->github_stream_context($context);
 		}
 		$content = file_get_contents($filename,false,$context);
+		//  phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting
 		error_reporting($level);
 		return $content;
 	}

@@ -8,8 +8,10 @@
  * @copyright	Copyright (c) 2026 EarthAsylum Consulting <www.earthasylum.com>
  *
  * included for register_options() method
- * @version 26.0903.1
+ * @version 26.1204.1
  */
+
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
 defined( 'ABSPATH' ) or exit;
 

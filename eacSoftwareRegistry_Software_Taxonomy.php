@@ -1,4 +1,6 @@
 <?php
+namespace EarthAsylumConsulting;
+
 /**
  * EarthAsylum Consulting {eac} Software Registration Server - Software Product Taxonomy
  *
@@ -17,38 +19,33 @@
  * @wordpress-plugin
  * Plugin Name:			{eac}SoftwareRegistry Software Taxonomy
  * Description:			Software Registration Server Software Product Taxonomy - Define software products to be registered with {eac}Software Registration Server.
- * Version:				2.1.3
- * Requires at least:	5.8
- * Tested up to:		7.1
- * Requires PHP:		8.1
+ * Version:				2.1.4
+ * Requires at least:	5.9
+ * Requires PHP:		8.2
  * Plugin URI:          https://swregistry.earthasylum.com/software-taxonomy/
  * Author:				EarthAsylum Consulting
  * Author URI:			http://www.earthasylum.com
  * License: 			GPLv3 or later
  * License URI: 		https://www.gnu.org/licenses/gpl.html
  * Text Domain:			eacSoftwareRegistry
- * Domain Path:			/languages
  */
+
+defined( 'ABSPATH' ) or exit;
 
 /*
  * This simple plugin file responds to the 'eacSoftwareRegistry_load_extensions' filter to load additional extensions.
  * Using this method prevents overwriting extensions when the plugin is updated or reinstalled.
  */
 
-namespace EarthAsylumConsulting;
-
-if (!class_exists('\\EarthAsylumConsulting\\eacSoftwareRegistry',false))
+if (! class_exists( 'EarthAsylumConsulting\eacSoftwareRegistry', false ) )
 {
-	\add_action( 'admin_notices', function()
-		{
-			echo '<div class="notice notice-error is-dismissible">'.
-				 '<em>{eac}SoftwareRegistry Software Taxonomy</em> '.
-				 'requires installation & activation of '.
-				 '<a href="https://swregistry.earthasylum.com/software-registration-server/" target="_blank">'.
-				 '{eac}SoftwareRegistry</a>.</div>';
-		}
-	);
-	return;
+	include_once 'dependency.php';
+	return dependency::notice([
+		'plugin'	=>	[ '{eac}SoftwareRegistry Software Taxonomy' => plugin_basename( __FILE__ ) ],
+		'requires'	=> 	[ '{eac}SoftwareRegistry' => 'eacSoftwareRegistry/eacSoftwareRegistry.php' ],
+		'manifest'	=> 'https://swregistry.earthasylum.com/software-updates/eacSoftwareRegistry.json',
+		'after'		=> '/wp-admin/edit.php?post_type=softwareregistry&page=eacsoftwareregistry-settings&tab=registration'
+	]);
 }
 
 define('EAC_SOFTWARE_TAXONOMY','software_product');
